@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Employee Management</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="brand-icon">EM</div>
+      <span class="brand-name">Employee Management</span>
+    </div>
+    <div class="header-actions">
+      <button id="btn-export-csv"  class="btn btn-ghost btn-sm">↓ Export CSV</button>
+      <button id="btn-export-json" class="btn btn-ghost btn-sm">↓ Export JSON</button>
+      <button id="btn-add-employee" class="btn btn-primary btn-sm">+ Add Employee</button>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="toolbar">
+      <div class="search-bar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="search-input" class="search-input" placeholder="Search name, email, role…" />
+        <button id="btn-clear-search" class="clear-btn" style="display:none">✕</button>
+      </div>
+
+      <select id="filter-department" class="filter-select">
+        <option value="">All Departments</option>
+        <option>Engineering</option>
+        <option>Marketing</option>
+        <option>Sales</option>
+        <option>HR</option>
+        <option>Finance</option>
+        <option>Design</option>
+        <option>Operations</option>
+        <option>Legal</option>
+        <option>Support</option>
+        <option>Product</option>
+      </select>
+
+      <select id="filter-status" class="filter-select">
+        <option value="">All Status</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+
+      <div class="salary-range">
+        <input type="number" id="salary-min" class="filter-input" placeholder="Min $" />
+        <span class="range-sep">–</span>
+        <input type="number" id="salary-max" class="filter-input" placeholder="Max $" />
+        <button id="btn-apply-salary" class="btn btn-ghost btn-sm">Apply</button>
+      </div>
+
+      <button id="btn-clear-filters" class="btn btn-ghost btn-sm">Clear</button>
+    </div>
+
+    <!-- RESULT INFO -->
+    <div class="result-bar">
+      <span id="search-count" class="result-count"></span>
+    </div>
+
+    <!-- LOADING -->
+    <div id="loading-state" class="state-box">
+      <div class="spinner"></div>
+      <span>Loading employees…</span>
+    </div>
+
+    <!-- ERROR -->
+    <div id="error-state" class="state-box" style="display:none">
+      <span style="font-size:24px">⚠️</span>
+      <p id="error-message" style="color:var(--text-2)">Something went wrong.</p>
+      <button id="btn-retry" class="btn btn-ghost btn-sm">Retry</button>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-wrapper" id="table-wrapper" style="display:none">
+      <table class="emp-table">
+        <thead>
+          <tr>
+            <th class="th-check"><input type="checkbox" id="select-all" /></th>
+            <th class="sortable" data-col="firstName">Name <span class="sort-icon"></span></th>
+            <th class="sortable" data-col="email">Email <span class="sort-icon"></span></th>
+            <th class="sortable" data-col="department">Department <span class="sort-icon"></span></th>
+            <th class="sortable" data-col="role">Role <span class="sort-icon"></span></th>
+            <th class="sortable" data-col="salary">Salary <span class="sort-icon"></span></th>
+            <th class="sortable" data-col="status">Status <span class="sort-icon"></span></th>
+            <th class="sortable" data-col="joinDate">Joined <span class="sort-icon"></span></th>
+            <th class="th-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+
+    <!-- EMPTY -->
+    <div id="empty-state" class="state-box" style="display:none">
+      <span style="font-size:28px">🔍</span>
+      <p style="color:var(--text-2)">No employees match your filters.</p>
+      <button id="btn-empty-clear" class="btn btn-ghost btn-sm">Clear filters</button>
+    </div>
+
+    <!-- PAGINATION -->
+    <div id="pagination-component" class="pagination" style="display:none"></div>
+
+  </div>
+
+  <!-- ADD / EDIT MODAL -->
+  <div id="modal-overlay" class="modal-overlay" style="display:none" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">New Employee</h2>
+        <button class="modal-close" id="modal-close">✕</button>
+      </div>
+      <form id="employee-form" class="modal-body" novalidate>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="f-firstName">First Name *</label>
+            <input type="text" id="f-firstName" name="firstName" class="input-field" placeholder="Jane" />
+            <span class="field-error" id="err-firstName"></span>
+          </div>
+          <div class="form-group">
+            <label for="f-lastName">Last Name *</label>
+            <input type="text" id="f-lastName" name="lastName" class="input-field" placeholder="Smith" />
+            <span class="field-error" id="err-lastName"></span>
+          </div>
+          <div class="form-group span-2">
+            <label for="f-email">Email *</label>
+            <input type="email" id="f-email" name="email" class="input-field" placeholder="jane@company.com" />
+            <span class="field-error" id="err-email"></span>
+          </div>
+          <div class="form-group">
+            <label for="f-department">Department *</label>
+            <select id="f-department" name="department" class="input-field">
+              <option value="">Select department…</option>
+              <option>Engineering</option><option>Marketing</option><option>Sales</option>
+              <option>HR</option><option>Finance</option><option>Design</option>
+              <option>Operations</option><option>Legal</option><option>Support</option><option>Product</option>
+            </select>
+            <span class="field-error" id="err-department"></span>
+          </div>
+          <div class="form-group">
+            <label for="f-role">Role *</label>
+            <input type="text" id="f-role" name="role" class="input-field" placeholder="Software Engineer" />
+            <span class="field-error" id="err-role"></span>
+          </div>
+          <div class="form-group">
+            <label for="f-salary">Salary (USD) *</label>
+            <input type="number" id="f-salary" name="salary" class="input-field" min="0" placeholder="85000" />
+            <span class="field-error" id="err-salary"></span>
+          </div>
+          <div class="form-group">
+            <label for="f-status">Status</label>
+            <select id="f-status" name="status" class="input-field">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="f-phone">Phone</label>
+            <input type="tel" id="f-phone" name="phone" class="input-field" placeholder="+1 555 000 0000" />
+          </div>
+          <div class="form-group span-2">
+            <label for="f-location">Location</label>
+            <input type="text" id="f-location" name="location" class="input-field" placeholder="New York, USA" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="modal-cancel" class="btn btn-ghost">Cancel</button>
+          <button type="submit" id="modal-submit" class="btn btn-primary">Create Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DELETE MODAL -->
+  <div id="delete-overlay" class="modal-overlay" style="display:none">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>Delete employee?</h2>
+        <button class="modal-close" id="delete-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="delete-msg">
+          Permanently remove <strong id="delete-name"></strong>? This cannot be undone.
+        </p>
+        <div class="modal-footer">
+          <button id="delete-cancel" class="btn btn-ghost">Cancel</button>
+          <button id="delete-confirm" class="btn btn-danger">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
